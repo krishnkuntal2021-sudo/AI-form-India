@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>India AI</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        #loader { position: fixed; inset: 0; background: white; z-index: 999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .hidden { display: none !important; }
+        body { height: 100vh; margin: 0; display: flex; flex-direction: column; overflow: hidden; }
+    </style>
+</head>
+<body class="bg-gray-50">
+
+    <div id="loader">
+        <div class="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin"></div>
+        <p class="mt-4 font-bold text-gray-700">India AI Starting...</p>
+    </div>
+
+    <div id="app" class="hidden h-full flex flex-col">
+        <header class="p-4 bg-white border-b flex justify-between items-center">
+            <h1 class="text-xl font-bold text-orange-600 italic">INDIA AI</h1>
+            <button id="setBtn" class="p-2 bg-gray-100 rounded-lg text-sm">Settings</button>
+        </header>
+
+        <div id="chatDisplay" class="flex-1 overflow-y-auto p-4 space-y-4 bg-white">
+            <div class="text-center text-gray-400 mt-20">Click Settings to add API Key</div>
+        </div>
+
+        <div class="p-4 bg-gray-50 border-t">
+            <div class="flex gap-2 max-w-4xl mx-auto">
+                <input id="userInput" type="text" placeholder="Type here..." class="flex-1 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-orange-500">
+                <button id="sendBtn" class="bg-orange-600 text-white px-6 rounded-xl font-bold">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal" class="fixed inset-0 bg-black/50 hidden flex items-center justify-center p-4 z-[1000]">
+        <div class="bg-white p-6 rounded-2xl w-full max-w-sm">
+            <h2 class="font-bold mb-4">Setup India AI</h2>
+            <input id="apiKey" type="password" placeholder="OpenRouter API Key" class="w-full p-2 border rounded mb-4">
+            <button id="saveBtn" class="w-full bg-green-600 text-white py-2 rounded-lg">Save & Start</button>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        // Safer Initialization
+        window.addEventListener('load', () => {
+            try {
+                // UI Elements
+                const loader = document.getElementById('loader');
+                const app = document.getElementById('app');
+                const chat = document.getElementById('chatDisplay');
+                const input = document.getElementById('userInput');
+                const send = document.getElementById('sendBtn');
+                const modal = document.getElementById('modal');
+                const keyInput = document.getElementById('apiKey');
+
+                // Hide loader and show app
+                loader.classList.add('hidden');
+                app.classList.remove('hidden');
+
+                let key = localStorage.getItem('ai_key') || '';
+                keyInput.value = key;
+
+                // Event Listeners
+                document.getElementById('setBtn').onclick = () => modal.classList.remove('hidden');
+                document.getElementById('saveBtn').onclick = () => {
+                    localStorage.setItem('ai_key', keyInput.value);
+                    key = keyInput.value;
+                    modal.classList.add('hidden');
+                    alert("Settings Saved!");
+                };
+
+                send.onclick = async () => {
+                    const text = input.value.trim();
+                    if(!text || !key) return alert("Enter message & API key!");
+
+                    chat.innerHTML += `<div class="text-right"><b>You:</b> <div class="bg-blue-100 p-2 inline-block rounded-lg">${text}</div></div>`;
+                    input.value = '';
+
+                    try {
+                        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                            method: "POST",
+                            headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                model: "google/gemini-2.0-flash-001",
+                                messages: [{role: "user", content: text}]
+                            })
+                        });
+                        const data = await res.json();
+                        const reply = data.choices[0].message.content;
+                        chat.innerHTML += `<div class="text-left mt-4"><b>AI:</b> <div class="bg-gray-100 p-2 rounded-lg">${marked.parse(reply)}</div></div>`;
+                        chat.scrollTo(0, chat.scrollHeight);
+                    } catch (e) {
+                        chat.innerHTML += `<div class="text-red-500 mt-2">Error: Key check karein.</div>`;
+                    }
+                };
+
+            } catch (err) {
+                console.error("App Crash:", err);
+                document.body.innerHTML = "<h1>Script Error: Check Console</h1>";
+            }
+        });
+    </script>
+</body>
+</html>
